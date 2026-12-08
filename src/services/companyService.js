@@ -1,5 +1,21 @@
-import httpClient, { withApiVersion } from "../config/httpClient";
+import httpClient from "../config/httpClient";
 import { API_ENDPOINTS } from "../config/api";
+
+/**
+ * Normalize company locations.
+ * The naukri-poc backend (CompanyDto) returns locations as a JSON array;
+ * a comma-separated string is still accepted for older backends.
+ */
+const toLocationList = (locations) => {
+  if (Array.isArray(locations)) return locations;
+  if (typeof locations === "string") {
+    return locations
+      .split(",")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+  return [];
+};
 
 /**
  * Transform job data from backend to frontend structure
@@ -54,7 +70,7 @@ const transformJob = (job) => {
 /**
  * Fetch all companies from the backend
  * Uses default API version (1.0) via Accept header in httpClient interceptor
- * Accept: application/vnd.eazyapp+json;v=1.0
+ * Accept: application/vnd.saharawat+json;v=1.0
  */
 export const fetchCompanies = async () => {
   try {
@@ -69,7 +85,7 @@ export const fetchCompanies = async () => {
       industry: company.industry,
       size: company.size,
       rating: company.rating,
-      locations: company.locations ? company.locations.split(",") : [],
+      locations: toLocationList(company.locations),
       founded: company.founded,
       description: company.description,
       employees: company.employees,
@@ -109,7 +125,7 @@ export const fetchAllJobs = async () => {
 /**
  * Fetch a single company by ID
  * Uses default API version (1.0) via Accept header in httpClient interceptor
- * Accept: application/vnd.eazyapp+json;v=1.0
+ * Accept: application/vnd.saharawat+json;v=1.0
  */
 export const fetchCompanyById = async (id) => {
   try {
@@ -124,7 +140,7 @@ export const fetchCompanyById = async (id) => {
       industry: company.industry,
       size: company.size,
       rating: company.rating,
-      locations: company.locations ? company.locations.split(",") : [],
+      locations: toLocationList(company.locations),
       founded: company.founded,
       description: company.description,
       employees: company.employees,

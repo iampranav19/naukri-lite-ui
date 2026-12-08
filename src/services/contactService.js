@@ -11,11 +11,21 @@ import { API_ENDPOINTS } from '../config/api';
  * @param {string} contactData.userType - Type of user (jobseeker, employer, other)
  * @param {string} contactData.subject - Subject of the contact message
  * @param {string} contactData.message - Detailed message
- * @returns {Promise<Object>} The created contact record
+ * Backend: POST /naukri/api/contacts (naukri-poc ContactController#saveContactMsg)
+ * Responds 201 Created with a plain confirmation message.
+ *
+ * @returns {Promise<string>} Confirmation message from the server
  */
 export const submitContactForm = async (contactData) => {
   try {
-    const response = await httpClient.post(API_ENDPOINTS.CONTACTS, contactData);
+    const { name, email, userType, subject, message } = contactData;
+    const response = await httpClient.post(API_ENDPOINTS.CONTACTS, {
+      name: name.trim(),
+      email: email.trim(),
+      userType,
+      subject,
+      message: message.trim(),
+    });
     return response.data;
   } catch (error) {
     console.error('Error submitting contact form:', error);
@@ -24,17 +34,19 @@ export const submitContactForm = async (contactData) => {
     if (error.response) {
       // Server responded with error status
       const status = error.response.status;
-      const errorData = error.response.data;
+      const errorData = error.response.data || {};
+      // Spring returns errors as ProblemDetail ({ title, detail, status })
+      const serverMessage = errorData.detail || errorData.message;
 
       switch (status) {
         case 400:
-          throw new Error(errorData.message || 'Invalid form data. Please check your inputs.');
+          throw new Error(serverMessage || 'Invalid form data. Please check your inputs.');
         case 500:
           throw new Error('Server error. Please try again later.');
         case 503:
           throw new Error('Service temporarily unavailable. Please try again later.');
         default:
-          throw new Error(errorData.message || 'An error occurred while submitting your message.');
+          throw new Error(serverMessage || 'An error occurred while submitting your message.');
       }
     } else if (error.request) {
       // Request was made but no response received

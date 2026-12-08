@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import httpClient from '../config/httpClient';
-import { API_ENDPOINTS } from '../config/api';
+import { API_ENDPOINTS, API_BASE_URL } from '../config/api';
 
 const AuthContext = createContext();
 
@@ -245,7 +245,7 @@ export const AuthProvider = ({ children }) => {
         console.error('[Auth] No response from server');
         return {
           success: false,
-          error: 'Cannot connect to server. Please check if backend is running on http://localhost:8080'
+          error: `Cannot connect to server. Please check if backend is running at ${API_BASE_URL}`
         };
       } else {
         // Something else happened
@@ -329,7 +329,7 @@ export const AuthProvider = ({ children }) => {
         console.error('[Auth] No response from server');
         return {
           success: false,
-          error: 'Cannot connect to server. Please check if backend is running on http://localhost:8080'
+          error: `Cannot connect to server. Please check if backend is running at ${API_BASE_URL}`
         };
       } else {
         // Something else happened

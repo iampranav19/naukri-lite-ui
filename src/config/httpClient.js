@@ -1,14 +1,14 @@
 import axios from "axios";
 import Cookies from "js-cookie";
-import { API_BASE_URL } from "./api";
+import { API_BASE_URL, getAcceptHeader } from "./api";
 
 /**
  * Default API Accept Header
  * This value is used for the Accept header in all API requests
- * Follows the vendor-specific media type format: application/vnd.eazyapp+json;v=1.0
+ * Follows the vendor-specific media type format: application/vnd.saharawat+json;v=1.0
  * Developers can override this in individual requests if needed
  */
-export const DEFAULT_ACCEPT_HEADER = "application/vnd.eazyapp+json;v=1.0";
+export const DEFAULT_ACCEPT_HEADER = getAcceptHeader();
 
 /**
  * Create axios instance with default configuration
@@ -21,6 +21,12 @@ const httpClient = axios.create({
   },
   withCredentials: true, // Required for CSRF cookie handling
 });
+
+/**
+ * Whether the backend exposes /csrf-token.
+ * naukri-poc has no CSRF endpoint yet; after the first 404 we stop asking.
+ */
+let csrfEndpointAvailable = true;
 
 /**
  * Public endpoints that don't require authentication
@@ -58,7 +64,10 @@ httpClient.interceptors.request.use(
     // Add Accept header with default value
     // Developers can override this by passing headers in the request config
 
-    config.headers.Accept = DEFAULT_ACCEPT_HEADER;
+    const currentAccept = String(config.headers.Accept || "");
+    if (!currentAccept.includes("application/vnd.")) {
+      config.headers.Accept = DEFAULT_ACCEPT_HEADER;
+    }
 
     // Add authentication token for non-public endpoints
     if (!isPublicEndpoint(config.url)) {
@@ -74,7 +83,8 @@ httpClient.interceptors.request.use(
       let csrfToken = Cookies.get("XSRF-TOKEN");
 
       // If CSRF token is not present in cookies, fetch it from the server
-      if (!csrfToken) {
+      // (skipped once the backend has told us it has no CSRF endpoint)
+      if (!csrfToken && csrfEndpointAvailable) {
         try {
           await axios.get(`${API_BASE_URL}/csrf-token`, {
             withCredentials: true,
@@ -87,6 +97,7 @@ httpClient.interceptors.request.use(
         } catch (error) {
           // Ignore 404 errors (endpoint might not be available) and continue
           if (error.response && error.response.status === 404) {
+            csrfEndpointAvailable = false;
             console.warn("[CSRF Token] Endpoint not found (404), continuing without CSRF token");
           } else {
             console.error("[CSRF Token Error]", error);
@@ -96,7 +107,9 @@ httpClient.interceptors.request.use(
       }
 
       // Add CSRF token to request header
-      config.headers["X-XSRF-TOKEN"] = csrfToken;
+      if (csrfToken) {
+        config.headers["X-XSRF-TOKEN"] = csrfToken;
+      }
     }
 
     // Log the request for debugging (can be removed in production)
@@ -196,7 +209,7 @@ httpClient.interceptors.response.use(
  * @example
  * // Use specific version (2.0)
  * const response = await httpClient.get('/companies', {
- *   headers: { 'Accept': 'application/vnd.eazyapp+json;v=2.0' }
+ *   headers: { 'Accept': 'application/vnd.saharawat+json;v=2.0' }
  * });
  *
  * @example
@@ -204,7 +217,7 @@ httpClient.interceptors.response.use(
  * const response = await withApiVersion('2.0').get('/companies');
  */
 export const withApiVersion = (version) => {
-  const acceptHeader = `application/vnd.eazyapp+json;v=${version}`;
+  const acceptHeader = getAcceptHeader(version);
   return {
     get: (url, config = {}) =>
       httpClient.get(url, {
