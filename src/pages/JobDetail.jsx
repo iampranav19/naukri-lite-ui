@@ -4,6 +4,7 @@ import { useJobs } from '../context/JobContext'
 import { useJobsData } from '../contexts/JobsDataContext'
 import { useAuth } from '../context/AuthContext'
 import ConfirmationModal from '../components/ConfirmationModal'
+import { fetchJobById } from '../services/jobService'
 
 const JobDetail = () => {
   const { id } = useParams()
@@ -13,6 +14,8 @@ const JobDetail = () => {
   const [notification, setNotification] = useState(null)
   const [showApplyModal, setShowApplyModal] = useState(false)
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
+  // 'idle' | 'loading' | 'done': state of the GET /jobs/{id} fallback
+  const [remoteLookup, setRemoteLookup] = useState('idle')
   
   const { applyForJob, saveJob, unsaveJob, isJobApplied, isJobSaved, withdrawApplication, getJobByIdSync } = useJobs()
   const { jobs: apiJobs, getJobById } = useJobsData()
@@ -31,6 +34,26 @@ const JobDetail = () => {
       setJob(foundJob)
     }
   }, [id, getJobById, getJobByIdSync, apiJobs])
+
+  // Not in the cached list (e.g. direct link while jobs are still loading):
+  // fetch this one job from GET /jobs/{id}
+  const isCached = Boolean(getJobById(id) || getJobByIdSync(id, apiJobs))
+  useEffect(() => {
+    if (isCached) return
+    let cancelled = false
+    setRemoteLookup('loading')
+    fetchJobById(id)
+      .then((remoteJob) => {
+        if (!cancelled && remoteJob) setJob(remoteJob)
+      })
+      .catch((err) => console.error('[JobDetail] Error fetching job:', err))
+      .finally(() => {
+        if (!cancelled) setRemoteLookup('done')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id, isCached])
 
   const showNotification = (message, type = 'success') => {
     setNotification({ message, type })
@@ -117,6 +140,14 @@ const JobDetail = () => {
       const diffInDays = Math.floor(diffInHours / 24)
       return `${diffInDays}d ago`
     }
+  }
+
+  if (!job && !isCached && remoteLookup !== 'done') {
+    return (
+      <div className="min-h-screen pt-20 flex items-center justify-center">
+        <p className="text-gray-600 dark:text-gray-400">Loading job...</p>
+      </div>
+    )
   }
 
   if (!job) {

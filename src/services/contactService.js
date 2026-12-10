@@ -35,8 +35,10 @@ export const submitContactForm = async (contactData) => {
       // Server responded with error status
       const status = error.response.status;
       const errorData = error.response.data || {};
-      // Spring returns errors as ProblemDetail ({ title, detail, status })
-      const serverMessage = errorData.detail || errorData.message;
+      // naukri-poc errors: { errorMessage, fieldErrors }; ProblemDetail uses `detail`
+      const serverMessage = errorData.fieldErrors
+        ? Object.values(errorData.fieldErrors).join(', ')
+        : errorData.errorMessage || errorData.detail || errorData.message;
 
       switch (status) {
         case 400:

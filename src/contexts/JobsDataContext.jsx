@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { fetchAllJobs } from '../services/companyService';
+import { fetchJobs } from '../services/jobService';
 
 const JobsDataContext = createContext();
 
@@ -41,7 +41,7 @@ export const JobsDataProvider = ({ children }) => {
       isFetchingRef.current = true;
       setLoading(true);
       console.log('[JobsDataContext] Starting to fetch jobs...');
-      const data = await fetchAllJobs();
+      const data = await fetchJobs();
       console.log('[JobsDataContext] Fetched jobs:', data.length, 'jobs');
       console.log('[JobsDataContext] Sample job:', data[0]);
       setJobs(data);
@@ -49,7 +49,7 @@ export const JobsDataProvider = ({ children }) => {
       setError(null);
     } catch (err) {
       console.error('[JobsDataContext] Error loading jobs:', err);
-      setError('Failed to load jobs. Please try again later.');
+      setError(err.message || 'Failed to load jobs. Please try again later.');
     } finally {
       setLoading(false);
       isFetchingRef.current = false;

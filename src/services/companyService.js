@@ -1,5 +1,6 @@
 import httpClient from "../config/httpClient";
 import { API_ENDPOINTS } from "../config/api";
+import { transformJob } from "./jobService";
 
 /**
  * Normalize company locations.
@@ -15,56 +16,6 @@ const toLocationList = (locations) => {
       .filter(Boolean);
   }
   return [];
-};
-
-/**
- * Transform job data from backend to frontend structure
- */
-const transformJob = (job) => {
-  // Parse JSON strings for requirements and benefits
-  let requirements = [];
-  let benefits = [];
-
-  try {
-    requirements = job.requirements ? JSON.parse(job.requirements) : [];
-  } catch (e) {
-    console.warn("Failed to parse requirements for job:", job.id);
-  }
-
-  try {
-    benefits = job.benefits ? JSON.parse(job.benefits) : [];
-  } catch (e) {
-    console.warn("Failed to parse benefits for job:", job.id);
-  }
-
-  return {
-    id: job.id,
-    title: job.title,
-    company: job.companyName,
-    companyLogo: job.companyLogo,
-    companyId: job.companyId,
-    location: job.location,
-    workType: job.workType,
-    jobType: job.jobType,
-    category: job.category,
-    experienceLevel: job.experienceLevel,
-    salary: {
-      min: parseFloat(job.salaryMin),
-      max: parseFloat(job.salaryMax),
-      currency: job.salaryCurrency,
-      period: job.salaryPeriod,
-    },
-    description: job.description,
-    requirements,
-    benefits,
-    postedDate: job.postedDate,
-    applicationDeadline: job.applicationDeadline,
-    applicationsCount: job.applicationsCount || 0,
-    featured: job.featured || false,
-    urgent: job.urgent || false,
-    remote: job.remote || false,
-    status: job.status,
-  };
 };
 
 /**
@@ -90,34 +41,12 @@ export const fetchCompanies = async () => {
       description: company.description,
       employees: company.employees,
       website: company.website,
-      jobs: company.jobs ? company.jobs.map(transformJob) : [],
+      jobs: company.jobs
+        ? company.jobs.map((job) => transformJob(job, company))
+        : [],
     }));
   } catch (error) {
     console.error("Error fetching companies:", error);
-    throw error;
-  }
-};
-
-/**
- * Fetch all jobs from all companies
- */
-export const fetchAllJobs = async () => {
-  try {
-    console.log("[companyService] Fetching companies...");
-    const companies = await fetchCompanies();
-    console.log("[companyService] Fetched companies:", companies.length);
-    console.log("[companyService] Sample company:", companies[0]);
-
-    // Flatten all jobs from all companies into a single array
-    const allJobs = companies.flatMap((company) => company.jobs || []);
-    console.log(
-      "[companyService] Total jobs from all companies:",
-      allJobs.length
-    );
-
-    return allJobs;
-  } catch (error) {
-    console.error("[companyService] Error fetching jobs:", error);
     throw error;
   }
 };
