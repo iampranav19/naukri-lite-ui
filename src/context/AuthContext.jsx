@@ -102,6 +102,20 @@ const DUMMY_USERS = {
   ]
 };
 
+/**
+ * True if the JWT's exp claim is in the past (or the token can't be read).
+ * The backend issues tokens valid for 8 hours (naukri.jwt.expiration).
+ */
+const isTokenExpired = (token) => {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const { exp } = JSON.parse(atob(payload));
+    return typeof exp === 'number' && exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+};
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -127,6 +141,15 @@ export const AuthProvider = ({ children }) => {
         // This fixes old cached data from before the bug was fixed
         if (parsedUser.email && !parsedUser.email.includes('@')) {
           console.warn('[Auth] Detected invalid cached user data. Clearing localStorage...');
+          localStorage.removeItem('jobPortalUser');
+          localStorage.removeItem('authToken');
+          setIsLoading(false);
+          return;
+        }
+
+        // Don't restore a session whose JWT has already expired
+        if (isTokenExpired(savedToken)) {
+          console.warn('[Auth] Saved session has expired. Please log in again.');
           localStorage.removeItem('jobPortalUser');
           localStorage.removeItem('authToken');
           setIsLoading(false);
@@ -227,8 +250,11 @@ export const AuthProvider = ({ children }) => {
 
       if (error.response) {
         // Server responded with error
-        const errorMessage = error.response.data?.message
-          || error.response.data?.error
+        // naukri-poc errors: { errorMessage, fieldErrors }
+        const data = error.response.data;
+        const errorMessage = (data?.fieldErrors && Object.values(data.fieldErrors).join(', '))
+          || data?.errorMessage
+          || data?.message
           || `Authentication failed (${error.response.status})`;
 
         console.error('[Auth] Server error:', {
@@ -303,20 +329,18 @@ export const AuthProvider = ({ children }) => {
           data: error.response.data
         });
 
-        // Check if response contains field-specific errors (from backend validation)
+        // naukri-poc errors: { errorMessage, fieldErrors: { name, email, mobileNumber, password } }
         const errorData = error.response.data;
 
-        // If it's an object with field names, it's field-specific validation errors
-        if (errorData && typeof errorData === 'object' && !errorData.message) {
+        if (errorData?.fieldErrors && Object.keys(errorData.fieldErrors).length > 0) {
           return {
             success: false,
-            fieldErrors: errorData // {email: "...", mobileNumber: "...", password: "..."}
+            fieldErrors: errorData.fieldErrors
           };
         }
 
-        // Otherwise, it's a general error message
-        const errorMessage = errorData?.message
-          || errorData?.error
+        const errorMessage = errorData?.errorMessage
+          || errorData?.message
           || (typeof errorData === 'string' ? errorData : null)
           || `Registration failed (${error.response.status})`;
 

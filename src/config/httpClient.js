@@ -175,9 +175,24 @@ httpClient.interceptors.response.use(
             localStorage.removeItem("jobPortalUser");
           }
           break;
-        case 403:
+        case 403: {
+          // Stale or missing CSRF token: get a fresh one and retry the request once
+          const message = error.response.data?.errorMessage || "";
+          if (/csrf/i.test(message) && !error.config._csrfRetried) {
+            error.config._csrfRetried = true;
+            csrfEndpointAvailable = true;
+            Cookies.remove("XSRF-TOKEN", { path: "/" });
+            return axios
+              .get(`${API_BASE_URL}/csrf-token`, { withCredentials: true })
+              .then(() => {
+                // Drop the old header so the request interceptor sets the new token
+                delete error.config.headers["X-XSRF-TOKEN"];
+                return httpClient(error.config);
+              });
+          }
           console.error("Access forbidden");
           break;
+        }
         case 404:
           console.error("Resource not found");
           break;
