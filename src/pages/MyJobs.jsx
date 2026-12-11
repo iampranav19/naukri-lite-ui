@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useJobsData } from '../contexts/JobsDataContext';
-import httpClient from '../config/httpClient';
+import httpClient, { getErrorMessage } from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
 
 const MyJobs = () => {
@@ -46,7 +46,7 @@ const MyJobs = () => {
       await forceRefresh();
     } catch (err) {
       console.error('Error fetching jobs:', err);
-      setError(err.response?.data?.message || 'Failed to fetch jobs');
+      setError(getErrorMessage(err, 'Failed to fetch jobs'));
     } finally {
       setIsLoading(false);
     }
@@ -84,7 +84,7 @@ const MyJobs = () => {
       setPendingStatusChange(null);
     } catch (err) {
       console.error('Error updating job status:', err);
-      setError(err.response?.data?.message || 'Failed to update job status');
+      setError(getErrorMessage(err, 'Failed to update job status'));
     } finally {
       setUpdatingJobId(null);
     }

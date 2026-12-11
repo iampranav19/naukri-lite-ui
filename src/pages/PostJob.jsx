@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useJobsData } from '../contexts/JobsDataContext';
-import httpClient from '../config/httpClient';
+import httpClient, { getErrorMessage } from '../config/httpClient';
 import { API_ENDPOINTS } from '../config/api';
 
 const PostJob = () => {
@@ -13,7 +13,7 @@ const PostJob = () => {
     jobType: 'Full-time',
     workType: 'On-site',
     category: 'Technology',
-    experienceLevel: 'Mid-level',
+    experienceLevel: 'Mid Level',
     salaryMin: '',
     salaryMax: '',
     salaryCurrency: 'USD',
@@ -32,10 +32,11 @@ const PostJob = () => {
   const { forceRefresh } = useJobsData();
   const navigate = useNavigate();
 
-  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Internship'];
+  // Must match the values the backend accepts (JobRequestDto)
+  const jobTypes = ['Full-time', 'Part-time', 'Contract', 'Freelance'];
   const workTypes = ['Remote', 'Hybrid', 'On-site'];
   const categories = ['Technology', 'Marketing', 'Sales', 'Design', 'Finance', 'Operations', 'Other'];
-  const experienceLevels = ['Entry-level', 'Mid-level', 'Senior-level', 'Executive'];
+  const experienceLevels = ['Entry Level', 'Mid Level', 'Senior Level', 'Executive Level'];
   const currencies = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'INR'];
   const salaryPeriods = ['year', 'month', 'hour'];
 
@@ -127,7 +128,7 @@ const PostJob = () => {
     setIsSubmitting(true);
 
     try {
-      // Filter out empty requirements and benefits and convert to JSON string
+      // Filter out empty requirements and benefits
       const requirementsList = formData.requirements.filter(req => req.trim());
       const benefitsList = formData.benefits.filter(benefit => benefit.trim());
 
@@ -144,8 +145,8 @@ const PostJob = () => {
         salaryMax: parseFloat(formData.salaryMax),
         salaryCurrency: formData.salaryCurrency,
         salaryPeriod: formData.salaryPeriod,
-        requirements: requirementsList.length > 0 ? JSON.stringify(requirementsList) : null,
-        benefits: benefitsList.length > 0 ? JSON.stringify(benefitsList) : null,
+        requirements: requirementsList,
+        benefits: benefitsList,
         applicationDeadline: formData.applicationDeadline ? new Date(formData.applicationDeadline).toISOString() : null,
         remote: formData.workType === 'Remote' || formData.remote,
         featured: formData.featured,
@@ -164,7 +165,7 @@ const PostJob = () => {
     } catch (error) {
       console.error('Error posting job:', error);
       setErrors({
-        general: error.response?.data?.message || 'Failed to post job. Please try again.'
+        general: getErrorMessage(error, 'Failed to post job. Please try again.')
       });
     } finally {
       setIsSubmitting(false);
