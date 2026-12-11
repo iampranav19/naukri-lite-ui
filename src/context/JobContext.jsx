@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { useAuth } from './AuthContext';
+import { getErrorMessage } from '../config/httpClient';
 import { useJobsData } from '../contexts/JobsDataContext';
 import * as savedJobService from '../services/savedJobService';
 import * as jobApplicationService from '../services/jobApplicationService';
@@ -164,7 +165,7 @@ export const JobProvider = ({ children }) => {
       return { success: true, message: 'Application submitted successfully!' };
     } catch (error) {
       console.error('Error applying for job:', error);
-      return { success: false, error: error.response?.data?.message || 'Failed to apply for job' };
+      return { success: false, error: getErrorMessage(error, 'Failed to apply for job') };
     }
   };
 
@@ -192,7 +193,7 @@ export const JobProvider = ({ children }) => {
       return { success: true, message: 'Job saved successfully!' };
     } catch (error) {
       console.error('Error saving job:', error);
-      return { success: false, error: error.response?.data?.message || 'Failed to save job' };
+      return { success: false, error: getErrorMessage(error, 'Failed to save job') };
     }
   };
 
@@ -210,7 +211,7 @@ export const JobProvider = ({ children }) => {
       return { success: true, message: 'Job removed from saved jobs' };
     } catch (error) {
       console.error('Error unsaving job:', error);
-      return { success: false, error: error.response?.data?.message || 'Failed to unsave job' };
+      return { success: false, error: getErrorMessage(error, 'Failed to unsave job') };
     }
   };
 
@@ -245,7 +246,7 @@ export const JobProvider = ({ children }) => {
       return { success: true, message: 'Application withdrawn successfully!' };
     } catch (error) {
       console.error('Error withdrawing application:', error);
-      return { success: false, error: error.response?.data?.message || 'Failed to withdraw application' };
+      return { success: false, error: getErrorMessage(error, 'Failed to withdraw application') };
     }
   };
 
