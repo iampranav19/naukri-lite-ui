@@ -13,6 +13,16 @@ export const DEFAULT_ACCEPT_HEADER = getAcceptHeader();
 /**
  * Create axios instance with default configuration
  */
+/**
+ * The message to show for a failed request. The backend sends
+ * { errorMessage, fieldErrors: { field: message } }; the first field error is the most specific.
+ */
+export const getErrorMessage = (err, fallback) => {
+  const data = err?.response?.data;
+  const firstFieldError = data?.fieldErrors ? Object.values(data.fieldErrors)[0] : null;
+  return firstFieldError || data?.errorMessage || data?.message || fallback;
+};
+
 const httpClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
@@ -69,8 +79,10 @@ httpClient.interceptors.request.use(
       config.headers.Accept = DEFAULT_ACCEPT_HEADER;
     }
 
-    // Add authentication token for non-public endpoints
-    if (!isPublicEndpoint(config.url)) {
+    // Add authentication token, except on reads of public endpoints.
+    // Writes always need it: POST/PUT/DELETE /companies is admin only even though GET /companies is public.
+    const isRead = ["GET", "HEAD", "OPTIONS"].includes(config.method.toUpperCase());
+    if (!isRead || !isPublicEndpoint(config.url)) {
       const token = localStorage.getItem("authToken");
       if (token) {
         config.headers["Authorization"] = `Bearer ${token}`;

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useCompanies } from '../../contexts/CompaniesContext';
-import httpClient from '../../config/httpClient';
+import httpClient, { getErrorMessage } from '../../config/httpClient';
 import { API_ENDPOINTS } from '../../config/api';
 
 const EmployerManagement = () => {
@@ -39,7 +39,7 @@ const EmployerManagement = () => {
       setSearchedUser(response.data);
     } catch (err) {
       console.error('Error assigning company:', err);
-      setError(err.response?.data?.message || 'Failed to assign company');
+      setError(getErrorMessage(err, 'Failed to assign company'));
     } finally {
       setIsAssigning(false);
     }
@@ -75,7 +75,7 @@ const EmployerManagement = () => {
       if (err.response?.status === 404) {
         setSearchError('User not found with this email address');
       } else {
-        setSearchError(err.response?.data?.message || 'Failed to search user');
+        setSearchError(getErrorMessage(err, 'Failed to search user'));
       }
       setSearchedUser(null);
     } finally {
@@ -93,7 +93,7 @@ const EmployerManagement = () => {
       setSearchedUser(response.data);
     } catch (err) {
       console.error('Error elevating user:', err);
-      setError(err.response?.data?.message || 'Failed to elevate user to employer');
+      setError(getErrorMessage(err, 'Failed to elevate user to employer'));
     }
   };
 

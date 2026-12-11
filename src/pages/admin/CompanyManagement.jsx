@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useCompanies } from '../../contexts/CompaniesContext';
-import httpClient from '../../config/httpClient';
+import httpClient, { getErrorMessage } from '../../config/httpClient';
 import { API_ENDPOINTS } from '../../config/api';
 
 const CompanyManagement = () => {
@@ -70,7 +70,7 @@ const CompanyManagement = () => {
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       console.error('Error saving company:', err);
-      setError(err.response?.data?.message || 'Failed to save company');
+      setError(getErrorMessage(err, 'Failed to save company'));
       // Hide error message after 5 seconds
       setTimeout(() => setError(''), 5000);
     } finally {
@@ -126,7 +126,7 @@ const CompanyManagement = () => {
       await refetch();
     } catch (err) {
       console.error('Error deleting company:', err);
-      setError(err.response?.data?.message || 'Failed to delete company');
+      setError(getErrorMessage(err, 'Failed to delete company'));
       setDeleteConfirmation(null);
     }
   };
