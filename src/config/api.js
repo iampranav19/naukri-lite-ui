@@ -51,6 +51,7 @@ export const API_ENDPOINTS = {
 
   // Admin User Management endpoints
   SEARCH_USER_BY_EMAIL: "/admin/users/search",
+  ADMIN_EMPLOYERS: "/admin/users/employers",
   ELEVATE_TO_EMPLOYER: (userId) => `/admin/users/${userId}/elevate-to-employer`,
   ASSIGN_COMPANY_TO_EMPLOYER: (userId) => `/admin/users/${userId}/assign-company`,
 

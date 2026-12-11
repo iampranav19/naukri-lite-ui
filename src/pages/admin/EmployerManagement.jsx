@@ -18,8 +18,42 @@ const EmployerManagement = () => {
   const [searchError, setSearchError] = useState('');
   const [isAssigning, setIsAssigning] = useState(false);
 
+  // All employers, for the list below the search
+  const [employers, setEmployers] = useState([]);
+  const [employersLoading, setEmployersLoading] = useState(true);
+  const [employersError, setEmployersError] = useState('');
+
   // Use companies from context
   const companies = contextCompanies;
+
+  const fetchEmployers = async () => {
+    try {
+      setEmployersLoading(true);
+      setEmployersError('');
+      const response = await httpClient.get(API_ENDPOINTS.ADMIN_EMPLOYERS);
+      setEmployers(Array.isArray(response.data) ? response.data : []);
+    } catch (err) {
+      console.error('Error loading employers:', err);
+      setEmployersError(getErrorMessage(err, 'Failed to load employers'));
+    } finally {
+      setEmployersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEmployers();
+  }, []);
+
+  // Open an employer from the list in the panel above, as if searched by email
+  const handleManageEmployer = (employer) => {
+    setSearchEmail(employer.email);
+    setSearchedUser(employer);
+    setSelectedCompanyId(employer.companyId ? employer.companyId.toString() : '');
+    setSearchError('');
+    setError('');
+    setSuccess('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const handleAssignCompany = async () => {
     setError('');
@@ -37,6 +71,7 @@ const EmployerManagement = () => {
       });
       setSuccess(`Successfully assigned company to ${searchedUser.name}`);
       setSearchedUser(response.data);
+      fetchEmployers();
     } catch (err) {
       console.error('Error assigning company:', err);
       setError(getErrorMessage(err, 'Failed to assign company'));
@@ -91,6 +126,7 @@ const EmployerManagement = () => {
       const response = await httpClient.put(API_ENDPOINTS.ELEVATE_TO_EMPLOYER(userId));
       setSuccess(`Successfully elevated ${response.data.name} to ROLE_EMPLOYER`);
       setSearchedUser(response.data);
+      fetchEmployers();
     } catch (err) {
       console.error('Error elevating user:', err);
       setError(getErrorMessage(err, 'Failed to elevate user to employer'));
@@ -270,6 +306,85 @@ const EmployerManagement = () => {
             {error}
           </div>
         )}
+
+        {/* All Employers */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              Employers
+              {!employersLoading && (
+                <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+                  ({employers.length})
+                </span>
+              )}
+            </h2>
+            <button
+              onClick={fetchEmployers}
+              disabled={employersLoading}
+              className="text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline disabled:opacity-50"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {employersError && (
+            <div className="mb-4 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg text-red-700 dark:text-red-400">
+              {employersError}
+            </div>
+          )}
+
+          {employersLoading ? (
+            <p className="text-gray-600 dark:text-gray-400">Loading employers...</p>
+          ) : employers.length === 0 && !employersError ? (
+            <p className="text-gray-600 dark:text-gray-400">
+              No employers yet. Search for a job seeker above and elevate them to employer.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <thead className="bg-gray-50 dark:bg-gray-700">
+                  <tr>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Name</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Email</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Company</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 dark:text-gray-300 uppercase">Member Since</th>
+                    <th className="px-4 py-3"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+                  {employers.map((employer) => (
+                    <tr key={employer.userId} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">{employer.name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">{employer.email}</td>
+                      <td className="px-4 py-3 text-sm">
+                        {employer.companyName ? (
+                          <span className="text-gray-900 dark:text-white">{employer.companyName}</span>
+                        ) : (
+                          <span className="px-2 py-1 rounded-full text-xs bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200">
+                            Not assigned
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+                        {employer.createdAt
+                          ? new Date(employer.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+                          : 'N/A'}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          onClick={() => handleManageEmployer(employer)}
+                          className="text-sm font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                        >
+                          {employer.companyId ? 'Reassign' : 'Assign company'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
