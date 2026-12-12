@@ -232,6 +232,9 @@ export const JobProvider = ({ children }) => {
     if (!isApplied) {
       return { success: false, error: 'You have not applied for this job' };
     }
+    if (isApplicationDecided(jobId)) {
+      return { success: false, error: `The employer has already marked this application as ${getApplicationStatus(jobId)}, so it can no longer be withdrawn` };
+    }
 
     try {
       // Call backend API
@@ -253,6 +256,12 @@ export const JobProvider = ({ children }) => {
   const getApplicationStatus = (jobId) => {
     const application = appliedJobs.find(job => job.id === jobId);
     return application?.status || null;
+  };
+
+  // Once the employer has hired or rejected, the application can no longer be withdrawn.
+  const isApplicationDecided = (jobId) => {
+    const status = getApplicationStatus(jobId)?.toLowerCase();
+    return status === 'hired' || status === 'rejected';
   };
 
   // Employer functions
@@ -360,6 +369,7 @@ export const JobProvider = ({ children }) => {
     isJobApplied,
     isJobSaved,
     withdrawApplication,
+    isApplicationDecided,
     getApplicationStatus,
     totalAppliedJobs: appliedJobs.length,
     totalSavedJobs: savedJobs.length,

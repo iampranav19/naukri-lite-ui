@@ -25,7 +25,7 @@ const Jobs = () => {
   const [showWithdrawModal, setShowWithdrawModal] = useState(false)
   const [selectedJob, setSelectedJob] = useState(null)
   
-  const { applyForJob, saveJob, unsaveJob, isJobApplied, isJobSaved, withdrawApplication, getAllJobsSync } = useJobs()
+  const { applyForJob, saveJob, unsaveJob, isJobApplied, isJobSaved, withdrawApplication, getAllJobsSync, isApplicationDecided, getApplicationStatus } = useJobs()
   const { jobs: apiJobs, loading: jobsLoading, error: jobsError } = useJobsData()
   const { isAuthenticated, isJobSeeker, isEmployer, user } = useAuth()
 
@@ -464,7 +464,11 @@ const Jobs = () => {
                   <div className="flex flex-col sm:flex-row lg:flex-col gap-2">
                     {!isEmployer && (
                       <>
-                        {isJobApplied(job.id) ? (
+                        {isJobApplied(job.id) && isApplicationDecided(job.id) ? (
+                          <span className="px-4 py-2 rounded-xl font-semibold text-sm text-center bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 cursor-default">
+                            {getApplicationStatus(job.id)}
+                          </span>
+                        ) : isJobApplied(job.id) ? (
                           <button
                             onClick={(e) => {
                               e.preventDefault()

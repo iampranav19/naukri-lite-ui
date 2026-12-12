@@ -254,12 +254,14 @@ const AppliedJobs = () => {
                       >
                         View Job
                       </Link>
-                      <button
-                        onClick={() => handleWithdraw(job.id)}
-                        className="px-6 py-2 border-2 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors font-semibold"
-                      >
-                        Withdraw
-                      </button>
+                      {!['hired', 'rejected'].includes(job.status?.toLowerCase()) && (
+                        <button
+                          onClick={() => handleWithdraw(job.id)}
+                          className="px-6 py-2 border-2 border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 rounded-xl hover:border-red-300 dark:hover:border-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors font-semibold"
+                        >
+                          Withdraw
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
