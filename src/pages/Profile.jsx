@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { getProfile, updateProfile as updateProfileApi, getProfilePictureUrl } from '../services/profileService';
+import { getErrorMessage } from '../config/httpClient';
 
 const Profile = () => {
   const { user, updateProfile, updateProfileComplete, isJobSeeker, isLoading: authLoading } = useAuth();
@@ -140,6 +141,17 @@ const Profile = () => {
       }
       if (fieldName === 'resume' && file.type !== 'application/pdf') {
         showNotification('Please upload a PDF file for resume', 'error');
+        return;
+      }
+      // Same limits as the backend (ProfileService), checked here to fail before uploading
+      if (fieldName === 'profileImage' && file.size > 2 * 1024 * 1024) {
+        showNotification('Profile picture must be at most 2 MB', 'error');
+        e.target.value = '';
+        return;
+      }
+      if (fieldName === 'resume' && file.size > 5 * 1024 * 1024) {
+        showNotification('Resume must be at most 5 MB', 'error');
+        e.target.value = '';
         return;
       }
 
@@ -313,7 +325,7 @@ const Profile = () => {
       }
     } catch (error) {
       console.error('Error updating profile:', error);
-      showNotification(error.response?.data?.message || 'An error occurred while updating profile', 'error');
+      showNotification(getErrorMessage(error, 'An error occurred while updating profile'), 'error');
     } finally {
       setIsLoading(false);
     }

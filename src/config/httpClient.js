@@ -18,6 +18,10 @@ export const DEFAULT_ACCEPT_HEADER = getAcceptHeader();
  * { errorMessage, fieldErrors: { field: message } }; the first field error is the most specific.
  */
 export const getErrorMessage = (err, fallback) => {
+  // No response at all: the server is down, or the browser blocked the response
+  if (err?.request && !err?.response) {
+    return "Could not reach the server. Check that the backend is running and try again.";
+  }
   const data = err?.response?.data;
   const firstFieldError = data?.fieldErrors ? Object.values(data.fieldErrors)[0] : null;
   return firstFieldError || data?.errorMessage || data?.message || fallback;
