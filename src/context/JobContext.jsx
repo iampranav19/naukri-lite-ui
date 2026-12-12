@@ -181,15 +181,14 @@ export const JobProvider = ({ children }) => {
 
     try {
       // Call backend API
-      await savedJobService.saveJob(job.id);
+      const saved = await savedJobService.saveJob(job.id);
 
-      // Update local state
-      const savedJobData = {
-        ...job,
-        savedAt: new Date().toISOString()
-      };
+      // Update local state with the server's copy, in the same shape the Saved Jobs page loads
+      const savedJobData = saved?.job
+        ? { ...saved.job, savedAt: saved.savedAt }
+        : { ...job, savedAt: new Date().toISOString() };
 
-      setSavedJobs(prev => [...prev, savedJobData]);
+      setSavedJobs(prev => [savedJobData, ...prev]);
       return { success: true, message: 'Job saved successfully!' };
     } catch (error) {
       console.error('Error saving job:', error);
